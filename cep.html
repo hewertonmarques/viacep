@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário de Endereço</title>
+    <style>
+        /* --- ESTILIZAÇÃO CSS --- */
+        :root {
+            --primary-color: #4a90e2;
+            --background-color: #f4f7f6;
+            --text-color: #333;
+            --border-color: #ccc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .form-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .form-container h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        /* Estilo para a mensagem de erro */
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 4px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <h2>Cadastro de Endereço</h2>
+        <form id="address-form">
+            
+            <div class="form-group">
+                <label for="cep">CEP</label>
+                <input type="text" id="cep" maxlength="9" placeholder="00000-000" required>
+                <div id="cep-error" class="error-message">CEP não encontrado ou inválido.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="rua">Rua / Logradouro</label>
+                <input type="text" id="rua" required>
+            </div>
+
+            <div class="form-group">
+                <label for="bairro">Bairro</label>
+                <input type="text" id="bairro" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="cidade">Cidade</label>
+                    <input type="text" id="cidade" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="estado">Estado (UF)</label>
+                    <input type="text" id="estado" maxlength="2" placeholder="Ex: SP" required>
+                </div>
+            </div>
+
+            <button type="submit">Salvar Endereço</button>
+        </form>
+    </div>
+
+    <!-- --- SCRIPT JAVASCRIPT --- -->
+    <script>
+        const cepInput = document.getElementById('cep');
+        const ruaInput = document.getElementById('rua');
+        const bairroInput = document.getElementById('bairro');
+        const cidadeInput = document.getElementById('cidade');
+        const estadoInput = document.getElementById('estado');
+        const errorDiv = document.getElementById('cep-error');
+
+        // Máscara para o CEP (Adiciona o hífen automaticamente: 00000-000)
+        cepInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, ""); // Remove tudo que não for número
+            if (value.length > 5) {
+                value = value.replace(/^(\d{5})(\d)/, "$1-$2");
+            }
+            e.target.value = value;
+        });
+
+        // Evento que dispara quando o usuário termina de digitar o CEP e sai do campo
+        cepInput.addEventListener('blur', async () => {
+            const cep = cepInput.value.replace(/\D/g, ""); // Remove o hífen para a busca
+
+            // Valida se o CEP tem exatamente 8 dígitos
+            if (cep.length !== 8) {
+                limparFormulario();
+                return;
+            }
+
+            try {
+                // Requisição para a API ViaCEP
+                const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                const data = await response.json();
+
+                if (data.erro) {
+                    errorDiv.style.display = 'block';
+                    limparFormulario();
+                } else {
+                    errorDiv.style.display = 'none';
+                    // Preenche os campos com os dados retornados
+                    ruaInput.value = data.logradouro;
+                    bairroInput.value = data.bairro;
+                    cidadeInput.value = data.localidade;
+                    estadoInput.value = data.uf;
+                }
+            } catch (error) {
+                console.error("Falha na requisição:", error);
+                errorDiv.innerText = "Erro de conexão ao buscar o CEP.";
+                errorDiv.style.display = 'block';
+            }
+        });
+
+        function limparFormulario() {
+            ruaInput.value = "";
+            bairroInput.value = "";
+            cidadeInput.value = "";
+            estadoInput.value = "";
+        }
+
+        // Impede o envio real do formulário apenas para demonstração
+        document.getElementById('address-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Endereço pronto para ser enviado!');
+        });
+    </script>
+</body>
+</html>
